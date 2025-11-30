@@ -1,0 +1,27 @@
+<section>
+  <div class="container mt-4">
+    <h2>All Orders</h2>
+    <table class="table table-striped mt-3">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>User ID</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each orders}}
+          <tr>
+            <td>{{this._id}}</td>
+            <td><a href="/admin/user-orders/{{this.userId}}">{{this.userId}}</a></td>
+            <td>Rs. {{this.totalAmount}}</td>
+            <td>{{this.status}}</td>
+            <td>{{this.date}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>

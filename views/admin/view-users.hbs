@@ -1,0 +1,23 @@
+<section>
+  <div class="container mt-4">
+    <h2>All Users</h2>
+    <table class="table table-striped mt-3">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Email</th>
+          
+        </tr>
+      </thead>
+      <tbody>
+        {{#each users}}
+          <tr>
+            <td><a href="/admin/user-orders/{{this._id}}">{{this._id}}</a></td>
+            <td>{{this.Email}}</td>
+            
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>

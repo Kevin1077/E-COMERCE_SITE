@@ -1,0 +1,28 @@
+<section>
+  <div class="container mt-4">
+    <h2>Orders for {{user.name}} ({{user.Email}})</h2>
+    <p>User ID: {{user._id}} | Mobile: {{user.mobile}}</p>
+    <table class="table table-striped mt-3">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>Items</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each orders}}
+          <tr>
+            <td>{{this._id}}</td>
+            <td>{{this.productCount}}</td>
+            <td>Rs. {{this.totalAmount}}</td>
+            <td>{{this.status}}</td>
+            <td>{{this.date}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>

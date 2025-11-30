@@ -1,0 +1,161 @@
+<section>
+    <div class="container mt-5">
+        <form action="" id="checkout-form">
+            <div class="row">
+                <!-- Left: delivery details -->
+                <div class="col-md-8">
+                    <h2>Enter Delivery Details</h2>
+                    <div class="mb-3">
+                        <label for="address">Address</label>
+                        <input class="form-control" type="text" id="address" name="address">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="pincode">Pincode</label>
+                            <input class="form-control" type="text" id="pincode" name="pincode">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="mobile">Mobile</label>
+                            <input class="form-control" type="text" id="mobile" name="mobile">
+                            <input type="text" name="userId" id="" value="{{user._id}}" hidden>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: order summary & payment -->
+                <div class="col-md-4">
+                    <div class="checkout">
+                        <h5 style="margin-bottom:8px">Order Summary</h5>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px">
+                            <div>Items: {{cartCount}}</div>
+                            <div>Rs. {{total}}</div>
+                        </div>
+                        <hr>
+                        <div class="payment">
+                            <p style="margin-bottom:6px">Payment method</p>
+                            <div class="mb-2">
+                                <label class="radio-inline me-3">
+                                    <input type="radio" name="payment-method" value="COD" checked> COD
+                                </label>
+                                <label class="radio-inline">
+                                    <input type="radio" name="payment-method" value="ONLINE"> Online payment
+                                </label>
+                            </div>
+                            <button class="btn btn-primary w-100" type="submit">Place order</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+
+<script>
+    $("#checkout-form").submit((e)=>{
+        e.preventDefault()
+        $.ajax({
+            url: '/place-order',
+            method: 'post',
+            data: $('#checkout-form').serialize(),
+            dataType: 'json',
+            success: (response)=>{
+                console.log('place-order response', response)
+                if(response && response.codSuccess){
+                    location.href = '/order-success'
+                } else if(response && response.error){
+                    alert(response.message || 'Payment gateway error')
+                } else if(response && (response.id || response.amount || response.order_id)){
+                    // normalize Razorpay order object
+                    const order = {
+                        id: response.id || response.order_id,
+                        amount: response.amount || response.total || 0
+                    }
+                    razorpayPayment(order)
+                } else {
+                    console.error('Unexpected /place-order response', response)
+                    alert('Unexpected server response when placing order')
+                }
+            },
+            error: (jqXHR, textStatus, err)=>{
+                console.error('Place order AJAX error', textStatus, err, jqXHR.responseText)
+                let message = 'Error placing order. Please try again.'
+                try{
+                    const parsed = JSON.parse(jqXHR.responseText)
+                    if(parsed && parsed.message) message = parsed.message
+                }catch(e){}
+                alert(message)
+            }
+        })
+    })
+
+    function razorpayPayment(order){
+        var options = {
+            "key": "rzp_test_RlbdiJt2JGmpBX", // Enter the Key ID generated from the Dashboard
+            "amount": order.amount, // Amount is in currency subunits.
+            "currency": "INR",
+            "name": "Ecommerce", //your business name
+            "description": "Test Transaction",
+            "image": "https://example.com/your_logo",
+            "order_id": order.id, //This is a sample Order ID. Pass the `id` obtained in the response of Step 1
+            "handler": function (response){
+               // alert(response.razorpay_payment_id);
+                //alert(response.razorpay_order_id);
+                //alert(response.razorpay_signature);
+
+                verifypayment(response, order)
+            },
+            "prefill": { //We recommend using the prefill parameter to auto-fill customer's contact information, especially their phone number
+                "name": "Gaurav Kumar", //your customer's name
+                "email": "gaurav.kumar@example.com", 
+                "contact": "+919876543210"  //Provide the customer's phone number for better conversion rates 
+            },
+            "notes": {
+                "address": "Razorpay Corporate Office"
+            },
+            "theme": {
+                "color": "#3399cc"
+            }
+        };
+        var rzp1 = new Razorpay(options);
+        rzp1.open();
+
+    }
+    function verifypayment(payment, order){
+        $.ajax({
+            url:'/verify-payment',
+            data:{
+                payment,
+                order
+            },
+            method:'post',
+            success:(response)=>{
+                if(response.status){
+                    location.href = '/order-success'
+                }else{
+                    alert('payment failed')
+                }
+            }
+        })
+    }
+</script>
+
+<style>
+    input[type=radio]{
+        width:20px;
+        height:20px;
+    }
+    label.radio-inline{
+        display:inline-flex;
+        align-items:center;
+    }
+    .checkout{
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 20px;
+        background: #fff;
+    }
+    @media (max-width: 767px){
+        .checkout{ margin-top:16px }
+    }
+</style>

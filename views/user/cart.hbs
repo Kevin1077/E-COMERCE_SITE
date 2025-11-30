@@ -1,0 +1,111 @@
+<section>
+    <div class="container">
+        <table class="table mt-5">
+            <thread>
+                <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Quantity</th>
+                </tr>
+            </thread>
+            <tbody>
+                {{#each products}}
+                <tr id="row-{{this.product._id}}">
+                    <td><img style="width: 70px;height:70px" src="/product-images/{{this.product._id}}.jpg" alt=""></td>
+                    <td>{{this.product.name}}</td>
+                    <td>Rs.{{this.product.Price}}</td>
+                    
+                    <td>
+                        <button class="cart-item-count mr-3" onclick="changeQuantity('{{this.cartId}}','{{this.product._id}}', -1)">-</button>
+                        <span id="{{this.product._id}}">{{this.quantity}}</span>
+                        <button class="cart-item-count ml-3" onclick="changeQuantity('{{this.cartId}}','{{this.product._id}}', 1)">+</button>
+                    </td>
+                    <td>
+                        <button class="btn btn-danger" onclick="removeFromCart('{{this.product._id}}')">Remove</button>
+                    </td>
+                </tr>
+                {{/each}}
+
+            </tbody>
+        </table>
+        <hr>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px; margin-top:1rem;">
+                <h3 id="cart-total" style="margin:0">Total: Rs.<span id="total"> {{total}}</span></h3>
+                <a href="/place-order" class="btn btn-success">Place Order</a>
+        </div>
+    </div>
+</section>
+
+<script>
+    function changeQuantity(cartId,proId,count){
+        const qtyEl = document.getElementById(proId)
+        let quantity = parseInt(qtyEl ? qtyEl.innerHTML : '0', 10)
+        count = parseInt(count, 10)
+        const payload = {
+            cart: cartId,
+            product: proId,
+            count: count,
+            quantity: quantity
+        }
+        $.ajax({
+            url: '/change-product-quantity',
+            data: payload,
+            method: 'post',
+            success: (response) => {
+                if(response.removeProduct){
+                    const row = document.getElementById('row-' + proId)
+                    if(row) row.remove()
+                } else {
+                    if(qtyEl) qtyEl.innerHTML = quantity + count
+                }
+                if(response.total !== undefined){
+                    const totalSpan = document.getElementById('total')
+                    if(totalSpan) totalSpan.textContent = '' + response.total
+                    // refresh header cart count
+                    fetch('/cart-count').then(r=>r.json()).then(j=>{
+                        const badge = document.getElementById('cart-count')
+                        if(badge) badge.innerHTML = j.count
+                    }).catch(()=>{})
+                }
+            },
+            error: ()=>{
+                // On error, reload to get consistent state
+                location.reload()
+            }
+        })
+    }
+
+    function removeFromCart(proId){
+        // Optimistic UI: remove row immediately and update cart count by product quantity
+        const qtyEl = document.getElementById(proId)
+        const qty = qtyEl ? parseInt(qtyEl.innerHTML) || 1 : 1
+        const row = document.getElementById('row-' + proId)
+        if(row) row.remove()
+        const countEl = document.getElementById('cart-count')
+        if(countEl){
+            const c = parseInt(countEl.innerHTML) || 0
+            countEl.innerHTML = Math.max(0, c - qty)
+        }
+
+        $.ajax({
+            url:'/remove-from-cart',
+            method:'post',
+            data:{product:proId},
+            success:(response)=>{
+                if(response.total !== undefined){
+                    const totalSpan = document.getElementById('total')
+                    if(totalSpan) totalSpan.textContent = '' + response.total
+                    // refresh header cart count
+                    fetch('/cart-count').then(r=>r.json()).then(j=>{
+                        const badge = document.getElementById('cart-count')
+                        if(badge) badge.innerHTML = j.count
+                    }).catch(()=>{})
+                }
+            },
+            error: ()=>{
+                // undo: reload to get correct state from server
+                location.reload()
+            }
+        })
+    }
+</script>
